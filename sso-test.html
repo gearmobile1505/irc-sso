@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SSO Test - Inellas Restoration Center</title>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #4285f4;
+            text-align: center;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+        }
+        .success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .g_id_signin {
+            margin: 20px auto;
+            text-align: center;
+        }
+        .instructions {
+            background-color: #e9ecef;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Google SSO Test</h1>
+        <h2>Inellas Restoration Center</h2>
+        
+        <div class="instructions">
+            <h3>📋 Before Testing:</h3>
+            <ol>
+                <li>✅ OAuth Client ID configured</li>
+                <li>Make sure you're signed into your <code>@inellasrestorationcenter.org</code> Google account</li>
+                <li>Click the "Sign in with Google" button below</li>
+            </ol>
+        </div>
+        
+        <!-- Google Sign-In Configuration -->
+        <div id="g_id_onload"
+             data-client_id="850392671142-a301cdnl63s9tdadd6eo2qj2tc4gbmgm.apps.googleusercontent.com"
+             data-callback="handleCredentialResponse"
+             data-hosted_domain="inellasrestorationcenter.org"
+             data-auto_prompt="false">
+        </div>
+        
+        <!-- Google Sign-In Button -->
+        <div class="g_id_signin" 
+             data-type="standard" 
+             data-size="large" 
+             data-theme="outline" 
+             data-text="sign_in_with"
+             data-shape="rectangular" 
+             data-logo_alignment="left">
+        </div>
+        
+        <div id="result"></div>
+        
+        <div id="debug-info">
+            <h3>Debug Information:</h3>
+            <p><strong>Expected Domain:</strong> inellasrestorationcenter.org</p>
+            <p><strong>Client ID Status:</strong> <span id="client-status">Not configured</span></p>
+        </div>
+    </div>
+
+    <script>
+        // Check if client ID is configured
+        window.onload = function() {
+            const clientElement = document.getElementById('g_id_onload');
+            const clientId = clientElement.getAttribute('data-client_id');
+            const statusElement = document.getElementById('client-status');
+            
+            if (clientId && clientId === '850392671142-a301cdnl63s9tdadd6eo2qj2tc4gbmgm.apps.googleusercontent.com') {
+                statusElement.textContent = '✅ Configured';
+                statusElement.style.color = 'green';
+            } else {
+                statusElement.textContent = '❌ Client ID not configured';
+                statusElement.style.color = 'red';
+            }
+        };
+
+        function handleCredentialResponse(response) {
+            console.log("Encoded JWT ID token: " + response.credential);
+            
+            try {
+                // Decode the JWT token
+                const responsePayload = decodeJwtResponse(response.credential);
+                
+                console.log("Decoded payload:", responsePayload);
+                console.log("ID: " + responsePayload.sub);
+                console.log('Full Name: ' + responsePayload.name);
+                console.log('Email: ' + responsePayload.email);
+                console.log('Domain: ' + responsePayload.hd);
+                
+                const resultDiv = document.getElementById('result');
+                
+                // Check if user is from correct domain
+                if (responsePayload.hd === 'inellasrestorationcenter.org') {
+                    resultDiv.className = 'success';
+                    resultDiv.innerHTML = 
+                        `<h2>✅ SSO Authentication Successful!</h2>
+                         <p><strong>Welcome:</strong> ${responsePayload.name}</p>
+                         <p><strong>Email:</strong> ${responsePayload.email}</p>
+                         <p><strong>Domain:</strong> ${responsePayload.hd}</p>
+                         <p><strong>User ID:</strong> ${responsePayload.sub}</p>
+                         <p><strong>Picture:</strong> <img src="${responsePayload.picture}" alt="Profile" style="width:50px;height:50px;border-radius:50%;"></p>
+                         <hr>
+                         <h3>🎉 SSO is working correctly!</h3>
+                         <p>Your users can now sign into applications using their @inellasrestorationcenter.org Google accounts.</p>`;
+                } else {
+                    resultDiv.className = 'error';
+                    resultDiv.innerHTML = 
+                        `<h2>❌ Access Denied</h2>
+                         <p><strong>Reason:</strong> Must use @inellasrestorationcenter.org email</p>
+                         <p><strong>Your domain:</strong> ${responsePayload.hd || 'No domain detected'}</p>
+                         <p><strong>Expected domain:</strong> inellasrestorationcenter.org</p>`;
+                }
+            } catch (error) {
+                console.error("Error decoding token:", error);
+                const resultDiv = document.getElementById('result');
+                resultDiv.className = 'error';
+                resultDiv.innerHTML = 
+                    `<h2>❌ Token Decode Error</h2>
+                     <p>Error: ${error.message}</p>
+                     <p>Check browser console for details.</p>`;
+            }
+        }
+        
+        function decodeJwtResponse(token) {
+            var base64Url = token.split('.')[1];
+            var base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+            var jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
+                return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+            }).join(''));
+            return JSON.parse(jsonPayload);
+        }
+        
+        // Handle errors
+        window.addEventListener('error', function(e) {
+            console.error('JavaScript error:', e);
+        });
+    </script>
+</body>
+</html>
