@@ -1,0 +1,38 @@
+[build]
+  # Build command (if needed)
+  command = ""
+  
+  # Directory to publish (root directory contains the HTML files)
+  publish = "."
+  
+  # Functions directory (if you add any)
+  functions = "functions"
+
+[build.environment]
+  # Environment variables can be set here
+
+# Redirect rules for SSO
+[[redirects]]
+  from = "/sso/*"
+  to = "/inellas-sso-portal/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/portal"
+  to = "/inellas-sso-portal/index.html"
+  status = 301
+
+# Headers for security
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    X-XSS-Protection = "1; mode=block"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+# Headers for the SSO portal specifically
+[[headers]]
+  for = "/inellas-sso-portal/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600"
